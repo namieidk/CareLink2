@@ -255,8 +255,13 @@ class _DoctorPageState extends State<DoctorPage> {
                 _searchQuery = value;
               });
             },
+            textAlign: TextAlign.center,
+            textAlignVertical: TextAlignVertical.center, 
             decoration: InputDecoration(
               hintText: 'Search by name or specialty...',
+              hintStyle: TextStyle(
+                textBaseline: TextBaseline.alphabetic,
+              ),
               prefixIcon: const Icon(Icons.search, color: muted),
               border: InputBorder.none,
               contentPadding: const EdgeInsets.symmetric(horizontal: 16),
