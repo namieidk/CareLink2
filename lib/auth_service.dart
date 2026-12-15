@@ -21,24 +21,15 @@ class AuthService {
   );
 
   AuthService() {
-    if (kIsWeb) {
-      _googleSignIn = GoogleSignIn(
-        clientId: const String.fromEnvironment('GOOGLE_WEB_CLIENT_ID'),
-        scopes: [
-          'email',
-          'profile',
-          'https://www.googleapis.com/auth/calendar.events',
-        ],
-      );
-    } else {
-      _googleSignIn = GoogleSignIn(
-        scopes: [
-          'email',
-          'profile',
-          'https://www.googleapis.com/auth/calendar.events',
-        ],
-      );
-    }
+    _googleSignIn = GoogleSignIn(
+      // For web, you need to configure clientId
+      clientId: kIsWeb ? const String.fromEnvironment('GOOGLE_WEB_CLIENT_ID') : null,
+      scopes: [
+        'email',
+        'profile',
+        'https://www.googleapis.com/auth/calendar.events',
+      ],
+    );
   }
 
   auth.User? get currentUser => _firebaseAuth.currentUser;
@@ -63,11 +54,20 @@ class AuthService {
     try {
       final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
       if (googleUser == null) return {'success': false, 'error': 'Sign in cancelled'};
-      final googleAuth = await googleUser.authentication;
+      
+      // Get authentication
+      final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+      
+      // Check if accessToken is available
+      if (googleAuth.accessToken == null) {
+        return {'success': false, 'error': 'Failed to get access token'};
+      }
+      
       final credential = auth.GoogleAuthProvider.credential(
         accessToken: googleAuth.accessToken,
         idToken: googleAuth.idToken,
       );
+      
       final userCredential = await _firebaseAuth.signInWithCredential(credential);
       final uid = userCredential.user!.uid;
       final email = userCredential.user!.email!;
@@ -491,6 +491,7 @@ class AuthService {
         return null;
       }
 
+      // Use signInSilently() method directly
       GoogleSignInAccount? googleUser = await _googleSignIn.signInSilently();
       
       if (googleUser == null) {
@@ -504,7 +505,12 @@ class AuthService {
 
       debugPrint('✅ Google user signed in: ${googleUser.email}');
 
-      final authHeaders = await googleUser.authHeaders;
+      // Get auth headers correctly
+      final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+      final authHeaders = {
+        'Authorization': 'Bearer ${googleAuth.accessToken}',
+      };
+      
       final client = _AuthenticatedClient(http.Client(), authHeaders);
       final calendarApi = calendar.CalendarApi(client);
 
